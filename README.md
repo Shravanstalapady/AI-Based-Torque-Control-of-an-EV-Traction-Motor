@@ -1,23 +1,29 @@
 # AI-Based Torque Control of an EV Traction Motor
 
-A software-defined dual-motor powertrain in which a neural network replaces the mechanical differential and an adaptive slip limit keeps each wheel from spinning. It runs on a Raspberry Pi 4 and an Arduino Uno on a bench-scale platform.
+A software-defined dual-motor powertrain for a bench-scale electric vehicle platform. A neural network replaces the mechanical differential, and an adaptive slip limit stops each driven wheel from spinning. Everything runs on a Raspberry Pi 4 with an Arduino Uno for sensing.
 
-## What it does
+## Problem
 
-- **Electronic differential.** A small neural network (MLP, 64-32 hidden units, INT8 TensorFlow Lite) turns the steering angle and throttle into left and right wheel-speed targets, trained on Ackermann steering geometry.
+In a conventional EV, a mechanical differential shares torque between the driven wheels and lets them turn at different speeds, but it adds weight and mechanical complexity. EVs with independently driven wheels can replace it with electronic motor control. Good torque distribution then has to respond to wheel slip and changing road conditions, which a fixed slip threshold handles poorly: it is too strict on dry roads and too loose on ice.
+
+This project builds a software-defined dual-motor powertrain that combines electronic differential control, real-time wheel-slip estimation and adaptive traction management on an embedded platform.
+
+## How it works
+
+- **Electronic differential.** A small neural network (MLP with 64 and 32 hidden units, INT8 TensorFlow Lite) turns the steering angle and throttle into left and right wheel-speed targets. It was trained on Ackermann steering geometry, so the inner wheel turns slower than the outer one in a corner.
 - **Slip estimation.** Wheel speeds from the encoders give a slip ratio for each wheel.
-- **Adaptive slip limit.** The slip limit is set as `limit = k × friction estimate`. When a wheel slips past the limit, its PWM is reduced.
-- **Per-wheel control.** A PID loop per wheel runs at 20 Hz and drives the motors through 1 kHz PWM.
-- **Surface-state model (HSSR).** A MobileNetV2-S based friction estimator is part of the design. The camera path has not been tested on the Raspberry Pi hardware; only the trained model exists.
+- **Adaptive slip limit.** The limit is set as `limit = k × friction estimate`. When a wheel slips past its limit, its PWM duty cycle is reduced.
+- **Per-wheel control.** A PID loop for each wheel runs at 20 Hz and drives the motors with 1 kHz PWM.
+- **Surface-state model (HSSR).** A MobileNetV2-S based friction estimator is part of the design. The camera path has not been run on the Raspberry Pi hardware; only the trained model exists.
 
 ## System overview
 
 ```
-Wheel encoders -> Arduino Uno -- UART --> Raspberry Pi 4 (decision layer)
-                                            |- Electronic differential (TFLite)
-                                            |- Slip estimation
-                                            |- Adaptive slip limit + per-wheel PID (20 Hz)
-                                            '- TCP server for the LabVIEW operator console
+Wheel encoders -> Arduino Uno -- UART --> Raspberry Pi 4
+                                           |- Electronic differential (TFLite)
+                                           |- Slip estimation
+                                           |- Adaptive slip limit + per-wheel PID (20 Hz)
+                                           '- TCP server for the LabVIEW operator console
 Raspberry Pi 4 -- 1 kHz PWM --> L298N dual H-bridge --> left and right DC motors
 ```
 
@@ -26,12 +32,12 @@ Raspberry Pi 4 -- 1 kHz PWM --> L298N dual H-bridge --> left and right DC motors
 | Perception | Wheel quadrature encoders read by an Arduino Uno, RPM every 100 ms over UART |
 | Decision | Raspberry Pi 4, Python, TensorFlow Lite, per-wheel PID, TCP server |
 | Actuation | L298N dual H-bridge, 12 V geared DC motors |
-| Interface | LabVIEW operator console |
+| Interface | LabVIEW operator console (steering and throttle sent over TCP) |
 | Simulation | MATLAB throttle-distribution simulation |
 
-## Results (bench platform)
+## Results
 
-Mean sustained wheel slip over four injected friction levels (dry, wet, mud, ice):
+Tested on a bench platform with free-running wheels. Mean sustained wheel slip over four injected friction levels (dry, wet, mud, ice):
 
 | Strategy | Mean slip |
 |---|---|
@@ -39,48 +45,14 @@ Mean sustained wheel slip over four injected friction levels (dry, wet, mud, ice
 | Fixed slip threshold | 17.1% |
 | Adaptive slip limit (proposed) | 9.9% |
 
-The adaptive limit cut mean slip by about 43% against the fixed threshold and about 64% against open loop. The largest gain was on ice (62.8% open loop to 21.3% adaptive); on dry asphalt the three strategies were about the same. The control loop used 11.5 ms of its 50 ms period.
+The adaptive limit cut mean slip by about 43% against the fixed threshold and about 64% against open loop. The largest gain was on ice (62.8% open loop to 21.3% adaptive); on dry asphalt the three strategies gave about the same slip. The control loop used 11.5 ms of its 50 ms period.
 
-These results come from a bench platform with free-running wheels, not a full vehicle. Full-vehicle validation is future work.
+## Hardware
 
-## Repository contents
+- Raspberry Pi 4
+- Arduino Uno
+- L298N dual H-bridge motor driver
+- Two 12 V geared DC motors with quadrature encoders
+- Raspberry Pi Camera Module v2 (for the surface-state model)
 
-> Adjust this section to match the folders you actually push.
 
-| Item | Description |
-|---|---|
-| `report/` | LaTeX source of the internship report (RVCE project template) and the compiled PDF |
-| `paper/` | IEEE conference paper source (`IEEEtran`) and figures |
-| `poster/` | Project poster (PowerPoint and PDF) |
-| `code/` | Raspberry Pi control program (Python) and the MATLAB throttle-distribution simulation |
-
-The report's Appendix A lists the code: terrain detection and friction lookup, PI controller with differential prediction and slip compensation, PWM output and the main control cycle, and the MATLAB simulation.
-
-## Building the report
-
-Requires a LaTeX distribution with `pdflatex`, `bibtex` and `makeglossaries`.
-
-```bash
-cd report
-pdflatex InternshipReport
-makeglossaries InternshipReport
-bibtex InternshipReport
-pdflatex InternshipReport
-pdflatex InternshipReport
-```
-
-Or run `sh build.sh`. On Overleaf, upload the folder as a zip and set `InternshipReport.tex` as the main file; if the free plan times out, recompile in draft mode first.
-
-## Known limitations
-
-- Tested on a bench platform only.
-- The camera-based surface recognition has not been run on the Raspberry Pi hardware.
-- The listing in Appendix A assumes 360 pulses per revolution, while the bench encoders give 7 pulses per revolution. Check the encoder constant before reusing the code.
-
-## Acknowledgements
-
-Centre of Excellence in E-Mobility, RV College of Engineering, and Greaves Cotton Limited.
-
-## License
-
-Add a license of your choice (for example MIT) before making the repository public.
