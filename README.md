@@ -2,11 +2,6 @@
 
 A software-defined dual-motor powertrain in which a neural network replaces the mechanical differential and an adaptive slip limit keeps each wheel from spinning. It runs on a Raspberry Pi 4 and an Arduino Uno on a bench-scale platform.
 
-Internship project at the Centre of Excellence in E-Mobility, RV College of Engineering, Bengaluru, in association with Greaves Cotton Limited (18 August 2026 to 17 November 2026).
-
-**Author:** Nishita Singhvi (1RV23EC192), Dept. of Electronics and Communication Engineering
-**Guide:** Dr. S Praveen, Assistant Professor, Dept. of ECE
-
 ## Problem statement
 
 Develop a software-defined dual-motor powertrain capable of integrating electronic differential control, real-time wheel-slip estimation, adaptive traction management and AI-based terrain recognition on an embedded platform, to improve traction performance and vehicle adaptability under varying surface conditions.
