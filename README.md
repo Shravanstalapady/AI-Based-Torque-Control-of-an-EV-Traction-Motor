@@ -2,10 +2,6 @@
 
 A software-defined dual-motor powertrain in which a neural network replaces the mechanical differential and an adaptive slip limit keeps each wheel from spinning. It runs on a Raspberry Pi 4 and an Arduino Uno on a bench-scale platform.
 
-## Problem statement
-
-Develop a software-defined dual-motor powertrain capable of integrating electronic differential control, real-time wheel-slip estimation, adaptive traction management and AI-based terrain recognition on an embedded platform, to improve traction performance and vehicle adaptability under varying surface conditions.
-
 ## What it does
 
 - **Electronic differential.** A small neural network (MLP, 64-32 hidden units, INT8 TensorFlow Lite) turns the steering angle and throttle into left and right wheel-speed targets, trained on Ackermann steering geometry.
